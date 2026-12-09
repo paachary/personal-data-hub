@@ -97,6 +97,13 @@ CREATE TABLE IF NOT EXISTS tax_payment (
     updated_at     TEXT DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_tax_payment_user_fy ON tax_payment(user_id, fy);
+
+CREATE TABLE IF NOT EXISTS tax_slab_override (
+    fy          TEXT PRIMARY KEY,
+    slabs_json  TEXT NOT NULL,
+    updated_by  INTEGER NOT NULL,
+    updated_at  TEXT DEFAULT (datetime('now'))
+);
 `;
 
 const INVESTMENT_COLUMNS = [

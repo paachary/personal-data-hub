@@ -457,6 +457,7 @@ For each module: files, data, and behaviour.
 - Reminders (opt-in): `syncTaxReminders` and `removeTaxReminders` in `electron/ipc/todos/todos.js` create `todos` rows with `source='tax'` and `source_ref = tax:<userId>:<fy>:<dueDate>`. Reminders are 7 days before the due date. Todos are plaintext and shared (see §6.6).
 - Exports: `tax:exportExcel` and `tax:exportWord` write plaintext after a confirm dialog (`confirmPlaintextExport`).
 - Dashboard card: shown only when `!isAdmin` in `app/dashboard/page.js`.
+- Rules overrides: the sysadmin can edit income-tax slabs, the standard deduction and the 87A income limit and maximum rebate per FY in Settings > Advance Tax Rules (`admin:taxSlabs:*`, admin-only, checked in `electron/ipc/admin/taxSlabs.js`). Overrides live in `tax_slab_override` in `finance.db` (column `slabs_json`), are loaded into `lib/tax/rules/index.js` when the finance DB opens, and replace only the edited fields of that FY. Rows without amount fields use the bundled values. Marginal relief and other rules still come from the bundled JSON.
 
 ---
 

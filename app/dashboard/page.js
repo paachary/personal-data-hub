@@ -18,6 +18,7 @@ import AdminRestrictedSection from "@/components/common/AdminRestrictedSection";
 import FinancePage from "@/app/finance/page";
 import StatementsAnalyticsSection from "@/components/finance/StatementsAnalyticsSection";
 import AdminUsersSection from "@/components/admin/AdminUsersSection";
+import TaxSlabsSection from "@/components/admin/TaxSlabsSection";
 import MfaHelpPage from "@/app/auth/mfa-help/page";
 import TodosSection from "@/components/todos/TodosSection"; // ← Add
 import AdvanceTaxSection from "@/components/tax/AdvanceTaxSection";
@@ -152,6 +153,9 @@ export default function DashboardPage() {
                 {activeSection === "settings-investment-types" && isAdmin && (
                     <SettingsInvestmentTypes />
                 )}
+                {activeSection === "settings-tax-slabs" && isAdmin && (
+                    <TaxSlabsSection />
+                )}
                 {/* Admin: Finance sections */}
                 {activeSection === "admin-all-banks" && isAdmin && (
                     <BanksSection userId={null} isAdmin={true} viewAll={true} />
@@ -192,6 +196,7 @@ export default function DashboardPage() {
                     "settings-banks",
                     "settings-instrument-types",
                     "settings-investment-types",
+                    "settings-tax-slabs",
                     "admin-users",
                     "reports-investments",
                     "mfa-help",

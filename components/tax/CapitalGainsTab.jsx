@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "../finance/finance.module.css";
 import taxStyles from "./tax.module.css";
+import btnStyles from "./capitalGainsButtons.module.css";
 import { errorMessage, formatAmount, formatDate, toNumberOrNull } from "./format";
 import ImportDialog from "./ImportDialog";
 
@@ -130,7 +131,7 @@ export default function CapitalGainsTab({ fy, exemption }) {
                 <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setEditing("new")}>
                     Add gain
                 </button>
-                <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => setImporting(true)}>
+                <button type="button" className={btnStyles.secondary} onClick={() => setImporting(true)}>
                     Import
                 </button>
             </div>
@@ -197,7 +198,7 @@ export default function CapitalGainsTab({ fy, exemption }) {
                                     )}
                                 </td>
                                 <td>
-                                    <button type="button" className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+                                    <button type="button" className={`${btnStyles.secondary} ${btnStyles.secondarySm}`}
                                         onClick={() => setEditing(row.id)}>Edit</button>{" "}
                                     <button type="button" className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`}
                                         onClick={() => handleDelete(row)}>Delete</button>
@@ -332,7 +333,7 @@ function CapitalGainForm({ fy, existing, onCancel, onSaved }) {
                 <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={saving}>
                     {saving ? "Saving…" : existing ? "Update" : "Add"}
                 </button>
-                <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={onCancel}>
+                <button type="button" className={btnStyles.secondary} onClick={onCancel}>
                     Cancel
                 </button>
             </div>

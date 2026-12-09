@@ -5,6 +5,7 @@ const { registerImportHandlers } = require("./finance/import");
 const { registerVaultHandlers } = require("./vault/vault");
 const { registerSettingsHandlers } = require("./settings/settings");
 const { registerAdminUserHandlers } = require("./admin/users");
+const { registerAdminTaxSlabHandlers } = require("./admin/taxSlabs");
 const { registerTodoHandlers } = require("./todos/todos");
 const { registerTaxHandlers } = require("./tax/tax");
 const { ipcMain } = require("electron");
@@ -17,6 +18,7 @@ function registerAllHandlers() {
     registerImportHandlers();
     registerSettingsHandlers();
     registerAdminUserHandlers();
+    registerAdminTaxSlabHandlers();
     registerTodoHandlers();
     registerTaxHandlers();
 

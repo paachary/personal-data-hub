@@ -1,0 +1,28 @@
+/* Self-contained secondary button for the tax Capital Gains tab and its import dialog.
+   Replaces finance.module.css .btnSecondary, whose dark text is unreadable on the dark theme. */
+.secondary {
+    padding: 0.45rem 1rem;
+    border-radius: 8px;
+    border: 1px solid #4b5563;
+    background: #1f2937;
+    color: #f3f4f6;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.secondary:hover:not(:disabled) {
+    background: #374151;
+    border-color: #9ca3af;
+}
+
+.secondary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.secondarySm {
+    padding: 0.3rem 0.65rem;
+    font-size: 0.78rem;
+}

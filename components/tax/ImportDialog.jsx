@@ -3,6 +3,7 @@
 import { useState } from "react";
 import styles from "../finance/finance.module.css";
 import taxStyles from "./tax.module.css";
+import btnStyles from "./capitalGainsButtons.module.css";
 import { errorMessage, formatAmount, formatDate } from "./format";
 
 const CATEGORY_SHORT = {
@@ -122,9 +123,19 @@ export default function ImportDialog({ kind, fy, onClose, onImported }) {
                         </div>
                         {source === "template" && (
                             <div>
-                                <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={saveTemplate} disabled={busy}>
+                                <button type="button" className={btnStyles.secondary} onClick={saveTemplate} disabled={busy}>
                                     Download template
                                 </button>
+                                <div className={taxStyles.assumptions}>
+                                    <p>Each row needs a type, a label and an amount (₹, zero or more). Use one of these types:</p>
+                                    <ul>
+                                        <li><code>dividend</code>: dividends received</li>
+                                        <li><code>interest_savings</code>: savings bank account interest</li>
+                                        <li><code>interest_deposit</code>: deposit interest other than FDs, for example a recurring deposit</li>
+                                        <li><code>interest_other</code>: any other interest</li>
+                                    </ul>
+                                    <p>Salary, house property, business income and capital gains are not imported here. See Help, Advance Tax, Other Income.</p>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -197,7 +208,7 @@ export default function ImportDialog({ kind, fy, onClose, onImported }) {
                 )}
 
                 <div className={styles.actions}>
-                    <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={onClose} disabled={busy}>
+                    <button type="button" className={btnStyles.secondary} onClick={onClose} disabled={busy}>
                         Cancel
                     </button>
                     <button

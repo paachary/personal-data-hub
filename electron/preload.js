@@ -81,6 +81,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
             changePassword: (data) =>
                 ipcRenderer.invoke("admin:users:changePassword", data),
         },
+        taxSlabs: {
+            getAll: () => ipcRenderer.invoke("admin:taxSlabs:getAll"),
+            save: (data) => ipcRenderer.invoke("admin:taxSlabs:save", data),
+            reset: (fy) => ipcRenderer.invoke("admin:taxSlabs:reset", fy),
+        },
     },
     auth: {
         mfa: {
