@@ -144,9 +144,10 @@ Namespaces exposed on `window.electronAPI`, from [electron/preload.js](electron/
 | `accounts` | `accounts:add`, `accounts:update`, and reads |
 | `investments` | `investments:*`, `investments:exportToExcel` |
 | `finance` | `finance:selectStatementFile`, `finance:importStatements`, `finance:getStatements`, `finance:getStatementTransactions`, `finance:getTrendData`, `finance:clearStatementData`, `finance:addInstrumentType`, `finance:addInvestmentType` and related |
-| `tax` | `tax:getOverview`, `tax:profile:get`, `tax:profile:save`, `tax:exportExcel`, `tax:exportWord`, and the income, payments, capital gains and import channels (`electron/ipc/tax/tax.js`) |
+| `tax` | `tax:getOverview`, `tax:financialYears`, `tax:profile:*`, `tax:incomeSources:*`, `tax:dividendHistory:*`, `tax:payments:*`, `tax:capitalGains:*`, `tax:investments:setInterest`, `tax:import:{preview,commit,saveTemplate}`, `tax:exportExcel`, `tax:exportWord` (`electron/ipc/tax/tax.js`) |
 | `settings` | `settings:getProfile`, `settings:updateProfile`, `settings:changePassword` |
 | `admin.users` | `admin:users:*`, including `admin:users:resetPassword` |
+| `admin.taxSlabs` | `admin:taxSlabs:getAll`, `admin:taxSlabs:save`, `admin:taxSlabs:reset` (`electron/ipc/admin/taxSlabs.js`) |
 
 Verification: every channel in the preload has a handler in `electron/ipc/index.js`'s `registerAllHandlers`. Some handler declarations span several lines, so use multi-line search (`ipcMain.handle(\n`) when checking.
 
@@ -199,12 +200,20 @@ personal-data-hub/
 │       ├── vault/vault.js     vault CRUD, notes CRUD, Word exports
 │       ├── todos/todos.js     todo CRUD, reminder scheduler, vault-expiry reminders
 │       ├── finance/           banks.js, investments.js, import.js (statements)
+│       ├── tax/tax.js         Advance tax channels (regular users only, requireRegularUser())
+│       └── admin/taxSlabs.js  Advance tax rule overrides (sysadmin only, requireAdmin())
 ├── database/
 │   ├── dbPath.js              getDbDir() = userData/data
 │   ├── master/masterdb.js     Plain SQLite master.db: users, todos
-│   ├── finance/financeDb.js   Encrypted finance.db: banks, accounts, investments, statements, transactions, summaries
+│   ├── finance/financeDb.js   Encrypted finance.db: banks, accounts, investments, statements, transactions, summaries, tax tables
+│   ├── finance/taxSchema.js   Advance tax tables and ad-hoc migrations in finance.db
 │   └── migrations/006_add_bank_and_admin_features.sql   NOT applied by any code (see §15)
-├── help/*.md                  In-app help topics (dashboard, passwords, notes, todos, banks, investments, reports-investments, statements, settings, settings-*, admin-users, admin-all-banks, admin-all-investments, mfa-help)
+├── lib/tax/                   Advance tax: importers/ (cams, incomeTemplate, ais), rules/ (bundled FY JSON), engine, schedule, service
+├── lib/exporters/taxExporter.js  Advance tax Excel and Word export
+├── components/tax/            Advance tax UI (AdvanceTaxSection.jsx tabs, ImportDialog.jsx, ReferenceTab.jsx, ...)
+├── components/admin/TaxSlabsSection.jsx  Sysadmin advance tax rules (settings-tax-slabs)
+├── components/dashboard/AdvanceTaxCard.jsx  Dashboard card (non-admin only)
+├── help/*.md                  In-app help topics (dashboard, passwords, notes, todos, banks, investments, reports-investments, statements, settings, settings-*, admin-users, admin-all-banks, admin-all-investments, admin-tax-slabs, advance-tax, mfa-help)
 ├── scripts/generate-icon.js   Icon generation (sharp), writes build/icon.*
 ├── public/                    Static assets (default Next SVGs)
 ├── build/                     Icons: icon.icns, icon.ico, icon.png, icon.iconset/
@@ -221,7 +230,7 @@ Generated folders: `out/`, `.next/`, `dist/`, `node_modules/`. Never edit them b
 
 ### 6.1 Storage locations
 
-All runtime data lives under Electron's `userData` directory: `app.getPath("userData")/data` (from `database/dbPath.js`).
+All runtime data lives under Electron's `userData` directory: `app.getPath("userData")/data` (from `database/dbPath.js`). `electron/main.js` pins `userData` to `<appData>/personal-data-hub` (lowercase), so packaged builds use the same folder as dev builds and not the `productName` (`Personal Data Hub`) folder. Do not remove this pin without a migration.
 
 | File | Format | Encryption | Contents |
 |---|---|---|---|
@@ -286,9 +295,12 @@ Tables:
 |---|---|
 | `bank_master` | Bank catalogue (shared) |
 | `user_bank_accounts` | `user_id` owner. Links to `bank_master`. |
-| `instrument_types` | Seeded: FD, MF, LIC, NPS, MI, ELSS, PPF, BONDS, LUMPSUM, SIP, SWP, STP (names as in code) |
+| `instrument_types` | Seeded: FD, RD, MF, LIC, NPS, MI, ELSS, PPF, BONDS, LUMPSUM, SIP, SWP, STP (names as in code) |
 | `investment_types` | Seeded instrument-type reference |
-| `investments` | Per-user holdings |
+| `investments` | Per-user holdings. Ad-hoc columns `interest_rate REAL` (0–30, validated in `parseInterest`) and `compounding` (`cumulative` or `payout`), added in `database/finance/taxSchema.js` (~lines 110–113). Interest fields apply to FD, RD, BONDS, PPF and NPS. |
+| `tax_profile` | One row per user and FY. Includes `reminders_enabled` (ad-hoc migration). Legacy table is renamed and copied. |
+| `tax_income_source`, `tax_dividend_history`, `tax_capital_gain`, `tax_payment` | Advance tax inputs (`taxSchema.js`). Imports dedupe by fingerprint. |
+| `tax_slab_override` | Sysadmin rule overrides per FY (`slabs_json`). Loaded at finance DB open. |
 | `statements` | One row per imported file |
 | `statement_raw_data` | Raw parsed rows |
 | `transactions` | UNIQUE (`fingerprint_hash`, `account_id`). De-duplication key. |
@@ -363,8 +375,8 @@ Fixing this requires a main-process "mfaVerified" flag that gates vault and fina
 
 | Role | Flag | Can | Cannot (intended) |
 |---|---|---|---|
-| Regular user | `is_admin = 0` | Vault, notes, todos, finance for own data, settings | Admin functions |
-| Sysadmin | `is_admin = 1` | User management, bank master, instrument/investment types, reset passwords, reset MFA, investment report | Vault, notes, todos (per README) |
+| Regular user | `is_admin = 0` | Vault, notes, todos, finance for own data, investment interest fields, advance tax, settings | Admin functions |
+| Sysadmin | `is_admin = 1` | User management, bank master, instrument/investment types, advance tax rule overrides, reset passwords, reset MFA, investment report | Vault, notes, todos, advance tax (per README) |
 
 Enforcement status:
 
@@ -378,6 +390,8 @@ Enforcement status:
 | Todos (`todos.js`) | None ❌ | UI only |
 | `settings:getProfile` | Takes renderer `userId`, no check ❌ | Yes |
 | Finance account reads | `account.user_id === session.userId` ✅ | Yes |
+| `tax:*` (`electron/ipc/tax/tax.js`) | `requireRegularUser()` ✅ (rejects sysadmin) | Yes (`AdminRestrictedSection` for admin) |
+| `admin:taxSlabs:*` (`electron/ipc/admin/taxSlabs.js`) | `requireAdmin()` ✅ | Yes (`settings-tax-slabs`) |
 
 Rule for new code: add `if (!session.isAdmin)` (or `if (session.isAdmin)` where blocking) in the main-process handler. Never rely on hidden UI.
 
@@ -422,7 +436,7 @@ For each module: files, data, and behaviour.
 - Channels: `investments:*`, `finance:addInstrumentType`, `finance:updateInstrumentType`, `finance:addInvestmentType`, `finance:updateInvestmentType`.
 - Data: `investments`, `instrument_types`, `investment_types` in `finance.db`.
 - Export: `investments:exportToExcel` (XLSX via `XLSX.writeFile`).
-- Admin-only: type catalogue management.
+- Admin-only: type catalogue management. Investments now carry optional interest fields (see §6.4).
 - Reads of investments: vault-key check only. See §7.6.
 
 ### 8.6 Statements and charts
@@ -452,12 +466,14 @@ For each module: files, data, and behaviour.
 
 ### 8.11 Advance tax
 - Files: `electron/ipc/tax/tax.js`, `lib/tax/` (service, schedule, rules, engine), `lib/exporters/taxExporter.js`, `components/tax/`, `components/dashboard/AdvanceTaxCard.jsx`, `help/advance-tax.md`.
-- Channels: `tax:*` (see §4.4). Regular users only. Handlers call `requireRegularUser()`.
+- Channels: `tax:*` (see §4.4). Regular users only. Handlers call `requireRegularUser()`, which rejects the sysadmin.
+- Import kinds (`lib/tax/importers/index.js`): `cams` (capital gains from CAMS/KFintech, `.xlsx`/`.xls`/`.csv`), `incomeTemplate` (columns `type,label,amount`), and `ais`. AIS is a stub that always throws "not supported yet". Max file size 10 MB.
 - Data: tax tables in `finance.db` (`database/finance/taxSchema.js`). `tax_profile.reminders_enabled` is added by an ad-hoc migration.
-- Reminders (opt-in): `syncTaxReminders` and `removeTaxReminders` in `electron/ipc/todos/todos.js` create `todos` rows with `source='tax'` and `source_ref = tax:<userId>:<fy>:<dueDate>`. Reminders are 7 days before the due date. Todos are plaintext and shared (see §6.6).
-- Exports: `tax:exportExcel` and `tax:exportWord` write plaintext after a confirm dialog (`confirmPlaintextExport`).
+- Reminders (opt-in, "Create advance tax reminders" in `components/tax/InputsTab.jsx`): `syncTaxReminders` and `removeTaxReminders` in `electron/ipc/todos/todos.js` (~lines 131–185) create `todos` rows with `source='tax'` and `source_ref = tax:<userId>:<fy>:<dueDate>`. Reminders are 7 days before the due date. Todos are plaintext and shared (see §6.6).
+- Exports: `tax:exportExcel` and `tax:exportWord` (header buttons in `components/tax/PageHeader.jsx`) write plaintext after a confirm dialog (`confirmPlaintextExport`).
 - Dashboard card: shown only when `!isAdmin` in `app/dashboard/page.js`.
-- Rules overrides: the sysadmin can edit income-tax slabs, the standard deduction and the 87A income limit and maximum rebate per FY in Settings > Advance Tax Rules (`admin:taxSlabs:*`, admin-only, checked in `electron/ipc/admin/taxSlabs.js`). Overrides live in `tax_slab_override` in `finance.db` (column `slabs_json`), are loaded into `lib/tax/rules/index.js` when the finance DB opens, and replace only the edited fields of that FY. Rows without amount fields use the bundled values. Marginal relief and other rules still come from the bundled JSON.
+- Rules overrides: the sysadmin can edit income-tax slabs, the standard deduction and the 87A income limit and maximum rebate per FY in Settings > Advance Tax Rules (`components/admin/TaxSlabsSection.jsx`, `admin:taxSlabs:*`, admin-only, checked in `electron/ipc/admin/taxSlabs.js`). Overrides live in `tax_slab_override` in `finance.db` (column `slabs_json`), are loaded into `lib/tax/rules/index.js` when the finance DB opens, and replace only the edited fields of that FY. Rows without amount fields use the bundled values. Marginal relief and other rules still come from the bundled JSON. Bundled FYs: 2024-25, 2025-26, 2026-27 (`lib/tax/rules/`).
+- Help: `help/advance-tax.md` is the user-facing reference. Keep it in sync with the import kinds and tab names.
 
 ---
 
@@ -519,6 +535,7 @@ Inferred from the code and ESLint config. Verify before changing.
 
 ### 11.1 Automated checks
 - No tests for the app outside `lib/tax/`. `npm run test:tax` runs `node:test` suites there. Do not claim other areas are tested.
+- Tax tests need `ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron --test lib/tax/__tests__/*.test.js` when plain Node fails with `NODE_MODULE_VERSION` (better-sqlite3 is built for Electron).
 - Available check: `npx eslint .`, or the source-only variant in §9.
 - Build check: `npm run build` (overwrites `out/` and `.next/`). Run it when a change affects the static export. TODO: confirm it succeeds on the current tree.
 
@@ -557,7 +574,7 @@ Run `npm run dev` (or `npm run electron-dev`) and check:
 - Config: `build` in `package.json`.
   - `appId`: `com.personal.data`. `productName`: `Personal Data Hub`.
   - `asar: false`.
-  - `files`: `electron/**`, `database/**`, `help/**`, `lib/**`, `out/**`, `package.json`.
+  - `files`: `electron/**`, `database/**`, `help/**`, `lib/**` (excluding `lib/**/__tests__/**`), `out/**`, `package.json`.
   - `extraResources`: copies `database/`.
 - Targets:
   - macOS: dmg and zip (arm64 and x64 per `dist/`; TODO: confirm arch list).
@@ -582,6 +599,7 @@ Run `npm run dev` (or `npm run electron-dev`) and check:
 - **Keychain on Linux**: no secret service means login fails. Check the keytar error first.
 - **Vault key lifetime**: the key lives in the in-memory session until logout. Quitting clears it.
 - **Vault before MFA**: the vault file is loaded at password login, before MFA. Do not assume MFA gates data.
+- **userData pin**: `electron/main.js` sets `userData` to `personal-data-hub`. Packaged builds would otherwise use `Personal Data Hub` (the `productName`). Check this folder when debugging missing data.
 - **Todos are shared**: any user sees all todos. Do not add features that assume per-user todos without a schema change.
 - **Reminders run without login**: the scheduler fires for todos from any user.
 - **Circular require**: `electron/ipc/index.js` `help:setSection` requires `../main`. Changing `main.js` exports can break it.
@@ -624,6 +642,13 @@ Run `npm run dev` (or `npm run electron-dev`) and check:
 11. Renderer-only inactivity timeout.
 12. `todos` table has no owner. Data is shared across users.
 13. Reminder scheduler runs without login and trusts renderer-supplied vault data.
+
+**Advance tax**
+- AIS import is a stub and always refuses (`lib/tax/importers/ais.js`).
+- Advance tax reminders are plaintext to-dos in the shared `todos` table (see §6.6).
+- Tax figures are estimates. Bundled rules cover FY 2024-25 to 2026-27. Marginal relief and other rules are not overridable from the UI.
+- Advance tax is blocked in the main process for the sysadmin. The renderer `AdminRestrictedSection` is a UI-only block for the dashboard page.
+
 
 **Correctness**
 14. `issueDate` treated as expiry in `generateVaultReminders`. TODO: confirm intent.

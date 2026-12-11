@@ -43,6 +43,7 @@
         - [Regular User](#-regular-user)
     - [Reports (Sysadmin Only)](#-reports-sysadmin-only)
 - [Statement Import & Analytics](#statement-import--analytics)
+- [Advance Tax](#advance-tax)
 - [Known Limitations](#known-limitations)
 - [Author](#author)
 
@@ -61,6 +62,7 @@ It is designed as a single, unified place to store:
 - Investment portfolio tracking across all instruments
 - Bank statement imports with balance, credit and debit analytics
 - Admin reports on investments and monthly debits
+- Advance tax estimates per financial year, with old vs new regime comparison and instalment tracking
 
 ---
 
@@ -72,7 +74,7 @@ It is designed as a single, unified place to store:
 | 📝 **Secure Notes**      | Private notes with tags, custom key-value attributes, and Word export                             |
 | 📋 **To-Do & Reminders** | Tasks with priority, due dates, desktop notifications, and auto-reminders from vault expiry dates |
 | 🏦 **Banks & Accounts**  | Track bank accounts and balances                                                                  |
-| 📈 **Investments**       | Full portfolio tracking with instrument and investment type management                            |
+| 📈 **Investments**       | Full portfolio tracking with instrument and investment type management, and interest rate and cumulative/payout tracking for interest-bearing instruments (FD, RD, bonds, PPF, NPS) |
 | 📊 **Investment Charts** | Donut chart showing distribution by instrument type — syncs with the active/closed filter         |
 | 📥 **Statement Import**  | Import CSV and Excel (.xlsx/.xls) bank statements, with bank-specific layouts for HDFC, ICICI, SBI, Union Bank and Standard Chartered, a generic fallback, and duplicate detection |
 | 📉 **Spending Analytics** | Weekly, monthly and yearly summaries, trend charts, opening/closing balance and credit/debit totals |
@@ -219,6 +221,18 @@ Runs Next.js (port 4000) and Electron concurrently. Port 4000 must be free befor
 npm run dev
 ```
 
+Advance tax unit tests (`lib/tax/`):
+
+```bash
+npm run test:tax
+```
+
+If the tests fail with a `NODE_MODULE_VERSION` error, run them with Electron's Node runtime instead:
+
+```bash
+ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron --test lib/tax/__tests__/*.test.js
+```
+
 ---
 
 ### Building Distributables
@@ -244,17 +258,17 @@ All application data is stored **locally** on your device:
 
 | Platform | Location                                           |
 | -------- | -------------------------------------------------- |
-| macOS    | `~/Library/Application Support/Personal Data Hub/` |
-| Windows  | `%APPDATA%\Personal Data Hub\`                     |
+| macOS    | `~/Library/Application Support/personal-data-hub/` |
+| Windows  | `%APPDATA%\personal-data-hub\`                     |
 | Linux    | `~/.config/personal-data-hub/`                     |
 
 Inside that folder, the app keeps:
 
 | File | Contents |
 | ---- | -------- |
-| `data/master.db` | Users, to-do list |
+| `data/master.db` | Users, to-do list (including advance tax reminders) |
 | `data/vault_<username>.json` | Each user's encrypted passwords and notes |
-| `data/finance.db` | Encrypted bank, account, investment and statement data |
+| `data/finance.db` | Encrypted bank, account, investment, statement and advance tax data (profiles, income, capital gains, payments, rule overrides) |
 
 Encryption keys are kept in the OS keychain, not in these files. Deleting the data folder without also removing the keychain entries leaves orphaned keys.
 
@@ -262,10 +276,10 @@ To fully reset the application (wipe all data):
 
 ```bash
 # macOS
-rm -rf ~/Library/Application\ Support/Personal\ Data\ Hub/
+rm -rf ~/Library/Application\ Support/personal-data-hub/
 
 # Windows (PowerShell)
-Remove-Item -Recurse -Force "$env:APPDATA\Personal Data Hub"
+Remove-Item -Recurse -Force "$env:APPDATA\personal-data-hub"
 
 # Linux
 rm -rf ~/.config/personal-data-hub/
@@ -334,9 +348,10 @@ The sysadmin is the administrator of the app. The app is designed for a single a
 - Manage **Bank Master** data (add/edit/delete banks)
 - Manage **Instrument Types** (FD, MF, LIC, etc.)
 - Manage **Investment Types** (Lumpsum, SIP, etc.)
+- Edit **Advance Tax Rules** per financial year: income-tax slabs, standard deduction and the 87A rebate limit and maximum (Settings > Advance Tax Rules). Each edit can be reset to the bundled values.
 - View **all users' bank accounts and investments**
 - View **Investment Reports** across all users
-- Sysadmin **cannot** access passwords, notes, or todos. The dashboard hides these sections for the sysadmin. This block is currently applied in the UI only (see [Known Limitations](#known-limitations)).
+- Sysadmin **cannot** access passwords, notes, todos, or the Advance Tax page. The dashboard hides these sections for the sysadmin. Passwords, notes and todos are blocked in the UI only (see [Known Limitations](#known-limitations)). Advance tax is blocked in the main process.
 
 ---
 
@@ -350,8 +365,9 @@ Regular users manage their own personal data privately.
 - Manage their **Notes**
 - Manage their **Todos & Reminders**
 - Manage their **Bank Accounts**
-- Manage their **Investments**
+- Manage their **Investments**, including interest rate and payout type for FDs and other interest-bearing instruments
 - View their own **Investment summary**
+- Use **Advance Tax** to estimate tax, instalments and interest for each financial year
 - Set up and use **MFA (Multi-Factor Authentication)**
 
 ---
@@ -387,15 +403,22 @@ Supported bank layouts: HDFC, ICICI, SBI, Union Bank of India and Standard Chart
 
 ## Advance Tax
 
-Available on the **Advance Tax** page for regular users. The sysadmin cannot access it.
+Available on the **Advance Tax** page in the Finance group, for regular users only. The sysadmin cannot access it. The page has four tabs for each financial year (FY):
 
-1. Enter your income on the **Other Income** tab (salary, house property, business, capital gains, and advance tax payments on the **Advance Tax Schedule** tab).
-2. Set your profile, deductions and regime choice on the **Tax Liability** tab. It shows the computed tax and the old vs new regime comparison.
-3. The **Advance Tax Schedule** tab shows the instalment due dates with shortfalls and estimated 234B and 234C interest. Use the **Reference** tab to see the rules used for the selected FY.
-4. Turn on **Create reminders for advance tax due dates** on the **Tax Liability** tab to add a to-do for each instalment with an outstanding amount, set 7 days before its due date.
-5. Use **Export Excel** or **Export Word** on the **Tax Liability** or **Advance Tax Schedule** tab to save a summary.
+1. **Other Income** records interest, dividends and capital gains that are not salary, house property or business income. Click **Import** to load a CAMS or KFintech capital gains statement, or an income template (`.xlsx`, `.xls` or `.csv`) with the columns `type,label,amount`.
+2. **Tax Liability** holds your profile: salary, house property and business income, deductions, TDS, regime choice and reminder settings. It shows the computed tax and the old vs new regime comparison.
+3. **Advance Tax Schedule** shows the instalment due dates with required, paid and shortfall amounts, the estimated 234B and 234C interest, and lets you record advance tax payments.
+4. **Reference** shows the slabs, rebate, surcharge, cess, capital gains rates and instalment rules used for the selected FY.
+
+Other features:
+
+- Tick **Create advance tax reminders** on the **Tax Liability** tab to add a to-do for each instalment with a shortfall, set 7 days before its due date.
+- Use **Export Excel** or **Export Word** in the page header to save a summary.
+- Rules for the bundled FYs (2024-25, 2025-26 and 2026-27) can be overridden by the sysadmin in **Settings > Advance Tax Rules**.
 
 > **Plaintext warning.** Exported Excel and Word files are not encrypted. Reminders are stored as normal to-dos in the unencrypted master database and are visible to any local user. The app asks you to confirm before each export.
+
+> **Estimates only.** Advance tax figures are estimates. AIS (Annual Information Statement) import is not supported yet. Check the results with a qualified tax professional before you file or pay.
 
 ---
 
@@ -409,6 +432,8 @@ These are known gaps in the current version. Most are tracked in `AGENTS.md`.
 - **Shared to-dos.** To-do items are stored in one shared list, not per user.
 - **Vault reminders** from expiry dates are created once per entry. The `issueDate` field is treated like an expiry date. Check reminder dates after adding vault entries.
 - **PDF statements are not supported.** Import accepts CSV and Excel only.
+- **AIS import is not supported.** Advance tax income must be entered by hand or with the income template.
+- **Advance tax figures are estimates.** Tax rules are bundled for FY 2024-25 to 2026-27. Marginal relief and other rules come from the bundled rule files.
 - **Password hashing** uses PBKDF2 with a low iteration count.
 - **Plain-text exports.** Word and Excel exports are not encrypted.
 - **Country, state and city lookup** needs internet access. All other features work offline.
