@@ -14,7 +14,8 @@ const GROUP_LABELS = {
 };
 
 const SUBTABS = [
-    { id: "slabs", label: "Slabs" },
+    { id: "new", label: "New regime" },
+    { id: "old", label: "Old regime" },
     { id: "other", label: "Other information" },
 ];
 
@@ -67,7 +68,7 @@ function Section({ title, children }) {
 }
 
 export default function ReferenceTab({ rules }) {
-    const [activeSubtab, setActiveSubtab] = useState("slabs");
+    const [activeSubtab, setActiveSubtab] = useState("new");
 
     if (!rules) {
         return <div className={taxStyles.empty}><p>No reference rules are available for this year.</p></div>;
@@ -102,7 +103,7 @@ export default function ReferenceTab({ rules }) {
             </div>
 
             <div role="tabpanel" id="tax-reference-panel" aria-labelledby={`tax-reference-tab-${activeSubtab}`}>
-            {activeSubtab === "slabs" && (
+            {activeSubtab === "new" && (
             <>
             <Section title="Income-tax slabs (new regime)">
                 <SlabTable slabs={slabGroups(newRegime?.slabs)[0]?.[1] ?? []} />
@@ -113,7 +114,10 @@ export default function ReferenceTab({ rules }) {
                 </p>
             </Section>
 
-            {oldRegime && (
+            </>
+            )}
+
+            {activeSubtab === "old" && oldRegime && (
                 <Section title="Income-tax slabs (old regime)">
                     {slabGroups(oldRegime.slabs).map(([group, slabs]) => (
                         <div key={group}>
@@ -127,9 +131,6 @@ export default function ReferenceTab({ rules }) {
                         {money(oldRegime.rebate87A?.incomeLimit?.value)}.
                     </p>
                 </Section>
-            )}
-
-            </>
             )}
 
             {activeSubtab === "other" && (
