@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.2.0-blue" />
+  <img src="https://img.shields.io/badge/version-2.0.0-blue" />
   <img src="https://img.shields.io/badge/electron-41-47848F?logo=electron" />
   <img src="https://img.shields.io/badge/next.js-16-black?logo=next.js" />
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" />
