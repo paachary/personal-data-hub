@@ -4,6 +4,9 @@ const fs = require("fs");
 const crypto = require("crypto");
 const keytar = require("keytar");
 const { getDbDir } = require("../dbPath");
+const { applyTaxSchema } = require("./taxSchema");
+const { replaceSlabOverrides } = require("../../lib/tax/rules");
+const { listSlabOverrides } = require("../../lib/tax/slabOverrideStore");
 
 const KEYTAR_SERVICE = "personal-data-finance";
 const KEYTAR_ACCOUNT = "finance-db-key";
@@ -214,6 +217,7 @@ async function initFinanceDb() {
 
     for (const s of [
         { code: "FD", description: "Fixed Deposit" },
+        { code: "RD", description: "Recurring Deposit" },
         { code: "MF", description: "Mutual Funds" },
         { code: "LIC", description: "Life Insurance" },
         { code: "NPS", description: "National Pension Scheme" },
@@ -231,6 +235,9 @@ async function initFinanceDb() {
         { code: "STP", description: "Systematic Transfer Plan" },
     ])
         insertInvestmentType.run(s.code, s.description);
+
+    applyTaxSchema(financeDb);
+    replaceSlabOverrides(listSlabOverrides(financeDb));
 
     return financeDb;
 }

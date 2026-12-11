@@ -81,6 +81,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
             changePassword: (data) =>
                 ipcRenderer.invoke("admin:users:changePassword", data),
         },
+        taxSlabs: {
+            getAll: () => ipcRenderer.invoke("admin:taxSlabs:getAll"),
+            save: (data) => ipcRenderer.invoke("admin:taxSlabs:save", data),
+            reset: (fy) => ipcRenderer.invoke("admin:taxSlabs:reset", fy),
+        },
     },
     auth: {
         mfa: {
@@ -100,6 +105,49 @@ contextBridge.exposeInMainWorld("electronAPI", {
         delete: (id) => ipcRenderer.invoke("todos:delete", id),
         syncVaultReminders: (entries) =>
             ipcRenderer.invoke("todos:syncVaultReminders", entries),
+    },
+
+    tax: {
+        getOverview: (fy, draft) => ipcRenderer.invoke("tax:getOverview", fy, draft ?? null),
+        exportExcel: (fy) => ipcRenderer.invoke("tax:exportExcel", fy),
+        exportWord: (fy) => ipcRenderer.invoke("tax:exportWord", fy),
+        financialYears: () => ipcRenderer.invoke("tax:financialYears"),
+        profile: {
+            get: (fy) => ipcRenderer.invoke("tax:profile:get", fy),
+            save: (data) => ipcRenderer.invoke("tax:profile:save", data),
+        },
+        incomeSources: {
+            list: (fy) => ipcRenderer.invoke("tax:incomeSources:list", fy),
+            add: (data) => ipcRenderer.invoke("tax:incomeSources:add", data),
+            update: (data) => ipcRenderer.invoke("tax:incomeSources:update", data),
+            remove: (id) => ipcRenderer.invoke("tax:incomeSources:remove", id),
+        },
+        dividendHistory: {
+            list: (fy) => ipcRenderer.invoke("tax:dividendHistory:list", fy),
+            add: (data) => ipcRenderer.invoke("tax:dividendHistory:add", data),
+            update: (data) => ipcRenderer.invoke("tax:dividendHistory:update", data),
+            remove: (id) => ipcRenderer.invoke("tax:dividendHistory:remove", id),
+        },
+        payments: {
+            list: (fy) => ipcRenderer.invoke("tax:payments:list", fy),
+            add: (data) => ipcRenderer.invoke("tax:payments:add", data),
+            update: (data) => ipcRenderer.invoke("tax:payments:update", data),
+            remove: (id) => ipcRenderer.invoke("tax:payments:remove", id),
+        },
+        capitalGains: {
+            list: (fy) => ipcRenderer.invoke("tax:capitalGains:list", fy),
+            add: (data) => ipcRenderer.invoke("tax:capitalGains:add", data),
+            update: (data) => ipcRenderer.invoke("tax:capitalGains:update", data),
+            remove: (id) => ipcRenderer.invoke("tax:capitalGains:remove", id),
+        },
+        investments: {
+            setInterest: (data) => ipcRenderer.invoke("tax:investments:setInterest", data),
+        },
+        import: {
+            preview: (kind, fy) => ipcRenderer.invoke("tax:import:preview", { kind, fy }),
+            commit: (payload) => ipcRenderer.invoke("tax:import:commit", payload),
+            saveTemplate: () => ipcRenderer.invoke("tax:import:saveTemplate"),
+        },
     },
 
     finance: {

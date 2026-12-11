@@ -17,6 +17,7 @@ export const NAV_SECTIONS = [
             { id: "banks", label: "🏦 Banks & Accounts" },
             { id: "statements", label: "📊 Statements" },
             { id: "investments", label: "📈 Investments" },
+            { id: "advance-tax", label: "🧾 Advance Tax" },
         ],
     },
     {
@@ -34,6 +35,7 @@ export const ADMIN_SETTINGS_SECTIONS = [
     { id: "settings-banks", label: "🏛️ Bank Master" },
     { id: "settings-instrument-types", label: "📊 Instrument Types" },
     { id: "settings-investment-types", label: "🔄 Investment Types" },
+    { id: "settings-tax-slabs", label: "🧾 Advance Tax Rules" },
     { id: "admin-users", label: "👥 User Management" },
 ];
 
@@ -51,9 +53,11 @@ export const SECTION_SUBTITLES = {
     "settings-banks": "Manage bank master data.",
     "settings-instrument-types": "Manage instrument types (FD, MF, LIC...).",
     "settings-investment-types": "Manage investment types (SIP, SWP...).",
+    "settings-tax-slabs": "Edit advance tax slabs, standard deduction and 87A rebate for each financial year.",
     "mfa-help": "Learn how to use Two-Factor Authentication.",
     todos: "Your to-do list and reminders.",
     statements: "View and import bank statements, analyze spending trends.",
+    "advance-tax": "Estimate advance tax, instalments and interest.",
 };
 
 export const SECTION_TITLES = {
@@ -65,9 +69,11 @@ export const SECTION_TITLES = {
     "settings-banks": "🏛️ Bank Master",
     "settings-instrument-types": "📊 Instrument Types",
     "settings-investment-types": "🔄 Investment Types",
+    "settings-tax-slabs": "🧾 Advance Tax Rules",
     "mfa-help": "🔐 MFA Guide",
     todos: "📋 To-Do & Reminders",
     statements: "📊 Statements",
+    "advance-tax": "🧾 Advance Tax",
 };
 
 export const DASHBOARD_STATS = [

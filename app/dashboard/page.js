@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import styles from "../page.module.css";
 import Sidebar from "@/components/dashboard/Sidebar";
 import DashboardOverview from "@/components/dashboard/DashboardOverview";
+import AdvanceTaxCard from "@/components/dashboard/AdvanceTaxCard";
 import PasswordsSection from "@/components/vault/PasswordsSection";
 import NotesSection from "@/components/notes/NotesSection";
 import BanksSection from "@/components/finance/BanksSection";
@@ -17,8 +18,10 @@ import AdminRestrictedSection from "@/components/common/AdminRestrictedSection";
 import FinancePage from "@/app/finance/page";
 import StatementsAnalyticsSection from "@/components/finance/StatementsAnalyticsSection";
 import AdminUsersSection from "@/components/admin/AdminUsersSection";
+import TaxSlabsSection from "@/components/admin/TaxSlabsSection";
 import MfaHelpPage from "@/app/auth/mfa-help/page";
 import TodosSection from "@/components/todos/TodosSection"; // ← Add
+import AdvanceTaxSection from "@/components/tax/AdvanceTaxSection";
 
 import { SECTION_SUBTITLES, SECTION_TITLES } from "@/constants/sections";
 
@@ -104,7 +107,10 @@ export default function DashboardPage() {
                     </p>
                 </header>
                 {activeSection === "dashboard" && (
-                    <DashboardOverview userId={userId} />
+                    <>
+                        <DashboardOverview userId={userId} />
+                        {!isAdmin && <AdvanceTaxCard />}
+                    </>
                 )}
                 {activeSection === "passwords" &&
                     (isAdmin ? (
@@ -130,6 +136,12 @@ export default function DashboardPage() {
                         isAdmin={false}
                     />
                 )}
+                {activeSection === "advance-tax" &&
+                    (isAdmin ? (
+                        <AdminRestrictedSection section="Advance Tax" />
+                    ) : (
+                        <AdvanceTaxSection onOpenInvestments={() => setActiveSection("investments")} />
+                    ))}
                 {/* Admin-only settings */}
                 {activeSection === "settings" && <SettingsGeneral />}
                 {activeSection === "settings-banks" && isAdmin && (
@@ -140,6 +152,9 @@ export default function DashboardPage() {
                 )}
                 {activeSection === "settings-investment-types" && isAdmin && (
                     <SettingsInvestmentTypes />
+                )}
+                {activeSection === "settings-tax-slabs" && isAdmin && (
+                    <TaxSlabsSection />
                 )}
                 {/* Admin: Finance sections */}
                 {activeSection === "admin-all-banks" && isAdmin && (
@@ -174,12 +189,14 @@ export default function DashboardPage() {
                     "investments",
                     "banks",
                     "statements",
+                    "advance-tax",
                     "admin-all-banks",
                     "admin-all-investments",
                     "settings",
                     "settings-banks",
                     "settings-instrument-types",
                     "settings-investment-types",
+                    "settings-tax-slabs",
                     "admin-users",
                     "reports-investments",
                     "mfa-help",
