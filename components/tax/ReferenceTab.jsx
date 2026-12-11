@@ -1,9 +1,22 @@
 "use client";
 
-import styles from "../finance/finance.module.css";
+import { useState } from "react";
+import styles from "./taxControls.module.css";
 import taxStyles from "./tax.module.css";
+import tabStyles from "./taxPage.module.css";
 
 const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+
+const GROUP_LABELS = {
+    under60: "Below 60 years",
+    senior60to79: "60 to 79 years",
+    superSenior80plus: "80 years and above",
+};
+
+const SUBTABS = [
+    { id: "slabs", label: "Slabs" },
+    { id: "other", label: "Other information" },
+];
 
 function money(value) {
     return typeof value === "number" ? `₹${inr.format(value)}` : "—";
@@ -27,7 +40,7 @@ function SlabTable({ slabs }) {
                     <tr>
                         <th>Income from</th>
                         <th>Income to</th>
-                        <th className={taxStyles.numeric}>Rate</th>
+                        <th className={styles.num}>Rate</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -35,7 +48,7 @@ function SlabTable({ slabs }) {
                         <tr key={`${s.from}-${s.to}`}>
                             <td>{money(s.from)}</td>
                             <td>{s.to == null ? "and above" : money(s.to)}</td>
-                            <td className={taxStyles.numeric}>{percent(s.rate?.value)}</td>
+                            <td className={styles.num}>{percent(s.rate?.value)}</td>
                         </tr>
                     ))}
                 </tbody>
@@ -54,6 +67,8 @@ function Section({ title, children }) {
 }
 
 export default function ReferenceTab({ rules }) {
+    const [activeSubtab, setActiveSubtab] = useState("slabs");
+
     if (!rules) {
         return <div className={taxStyles.empty}><p>No reference rules are available for this year.</p></div>;
     }
@@ -65,6 +80,30 @@ export default function ReferenceTab({ rules }) {
 
     return (
         <div>
+            <div className={tabStyles.tablist} role="tablist" aria-label="Reference sections">
+                {SUBTABS.map((tab) => {
+                    const active = tab.id === activeSubtab;
+                    return (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            id={`tax-reference-tab-${tab.id}`}
+                            aria-selected={active}
+                            aria-controls="tax-reference-panel"
+                            tabIndex={active ? 0 : -1}
+                            className={tabStyles.tab}
+                            onClick={() => setActiveSubtab(tab.id)}
+                        >
+                            {tab.label}
+                        </button>
+                    );
+                })}
+            </div>
+
+            <div role="tabpanel" id="tax-reference-panel" aria-labelledby={`tax-reference-tab-${activeSubtab}`}>
+            {activeSubtab === "slabs" && (
+            <>
             <Section title="Income-tax slabs (new regime)">
                 <SlabTable slabs={slabGroups(newRegime?.slabs)[0]?.[1] ?? []} />
                 <p className={taxStyles.assumptions}>
@@ -78,7 +117,7 @@ export default function ReferenceTab({ rules }) {
                 <Section title="Income-tax slabs (old regime)">
                     {slabGroups(oldRegime.slabs).map(([group, slabs]) => (
                         <div key={group}>
-                            <p className={styles.label}>{group}</p>
+                            <p className={styles.label}>{GROUP_LABELS[group] ?? group}</p>
                             <SlabTable slabs={slabs} />
                         </div>
                     ))}
@@ -90,6 +129,11 @@ export default function ReferenceTab({ rules }) {
                 </Section>
             )}
 
+            </>
+            )}
+
+            {activeSubtab === "other" && (
+            <>
             <Section title="Surcharge and cess">
                 <p>
                     Health and education cess {percent(cess?.value)} on tax plus surcharge. Surcharge on capital gains
@@ -105,29 +149,29 @@ export default function ReferenceTab({ rules }) {
                             <thead>
                                 <tr>
                                     <th>Gain type</th>
-                                    <th className={taxStyles.numeric}>Rate</th>
+                                    <th className={styles.num}>Rate</th>
                                     <th>Notes</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
                                     <td>Short-term, listed equity (111A)</td>
-                                    <td className={taxStyles.numeric}>{percent(period.stcg111A?.value)}</td>
+                                    <td className={styles.num}>{percent(period.stcg111A?.value)}</td>
                                     <td>Special rate</td>
                                 </tr>
                                 <tr>
                                     <td>Long-term, listed equity (112A)</td>
-                                    <td className={taxStyles.numeric}>{percent(period.ltcg112A?.value)}</td>
+                                    <td className={styles.num}>{percent(period.ltcg112A?.value)}</td>
                                     <td>Exemption {money(period.ltcg112AExemption?.value)} per year</td>
                                 </tr>
                                 <tr>
                                     <td>Long-term, other (112)</td>
-                                    <td className={taxStyles.numeric}>{percent(period.ltcgOther?.value)}</td>
+                                    <td className={styles.num}>{percent(period.ltcgOther?.value)}</td>
                                     <td>No indexation</td>
                                 </tr>
                                 <tr>
                                     <td>Short-term, other</td>
-                                    <td className={taxStyles.numeric}>Slab rate</td>
+                                    <td className={styles.num}>Slab rate</td>
                                     <td>Added to taxable income</td>
                                 </tr>
                             </tbody>
@@ -142,14 +186,14 @@ export default function ReferenceTab({ rules }) {
                         <thead>
                             <tr>
                                 <th>Due date</th>
-                                <th className={taxStyles.numeric}>Cumulative %</th>
+                                <th className={styles.num}>Cumulative %</th>
                             </tr>
                         </thead>
                         <tbody>
                             {advanceTax?.instalments?.map((i) => (
                                 <tr key={i.dueOn}>
                                     <td>{i.dueOn}</td>
-                                    <td className={taxStyles.numeric}>{i.cumulativePct?.value}%</td>
+                                    <td className={styles.num}>{i.cumulativePct?.value}%</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -178,6 +222,9 @@ export default function ReferenceTab({ rules }) {
                     </li>
                 </ul>
             </Section>
+            </>
+            )}
+            </div>
         </div>
     );
 }

@@ -1,25 +1,25 @@
-/* Colours come from the global tokens in app/globals.css. */
+/* Colours are dark only, matching the always-dark app shell (see tax.module.css). */
 .page {
-    --tx-bg: #f4f5f7;
-    --tx-surface: #ffffff;
-    --tx-surface-2: #f6f7f9;
-    --tx-border: #cfd5de;
-    --tx-border-strong: #9aa3b2;
-    --tx-text: #1b1f27;
-    --tx-text-2: #2d3440;
-    --tx-muted: #4a5260;
-    --tx-accent: #1d4ed8;
-    --tx-accent-ui: #2563eb;
-    --tx-accent-solid: #1d4ed8;
-    --tx-accent-solid-hover: #1e40af;
-    --tx-accent-soft: #e6eefc;
-    --tx-on-accent: #ffffff;
-    --tx-warn-bg: #fff4d6;
-    --tx-warn-border: #f5c77a;
-    --tx-warn-text: #6b4300;
-    --tx-danger: #b42318;
+    --tx-bg: #14171c;
+    --tx-surface: #1d2229;
+    --tx-surface-2: #242b35;
+    --tx-border: #3a424e;
+    --tx-border-strong: #7d8699;
+    --tx-text: #e8ebf0;
+    --tx-text-2: #d0d6e0;
+    --tx-muted: #b3bcc9;
+    --tx-accent: #7ba7ff;
+    --tx-accent-ui: #7ba7ff;
+    --tx-accent-solid: #7ba7ff;
+    --tx-accent-solid-hover: #9dbcff;
+    --tx-accent-soft: #1f2c47;
+    --tx-on-accent: #0b1220;
+    --tx-warn-bg: #3a2e12;
+    --tx-warn-border: #7a5d1f;
+    --tx-warn-text: #ffd98a;
+    --tx-danger: #ff8a80;
     --transition: 140ms ease;
-    --focus-ring: rgba(37, 99, 235, 0.25);
+    --focus-ring: rgba(123, 167, 255, 0.3);
     --tx-radius: 8px;
     --tx-radius-sm: 8px;
     --tx-gap: 12px;
@@ -28,7 +28,7 @@
     --tx-text-md: 14px;
     --tx-input-h: 40px;
     --tx-row-h: 40px;
-    --tx-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+    --tx-shadow: none;
 
     display: flex;
     flex-direction: column;
@@ -36,32 +36,6 @@
     min-height: 0;
     color: var(--tx-text);
     font-size: var(--tx-text-md);
-}
-
-@media (prefers-color-scheme: dark) {
-    .page {
-        --tx-bg: #14171c;
-        --tx-surface: #1d2229;
-        --tx-surface-2: #242b35;
-        --tx-border: #3a424e;
-        --tx-border-strong: #566070;
-        --tx-text: #e8ebf0;
-        --tx-text-2: #d0d6e0;
-        --tx-muted: #b3bcc9;
-        --tx-accent: #7ba7ff;
-        --tx-accent-ui: #7ba7ff;
-        --tx-accent-solid: #7ba7ff;
-        --tx-accent-solid-hover: #9dbcff;
-        --tx-accent-soft: #1f2c47;
-        --tx-on-accent: #0b1220;
-        --tx-warn-bg: #3a2e12;
-        --tx-warn-border: #7a5d1f;
-        --tx-warn-text: #ffd98a;
-        --tx-danger: #ff8a80;
-        --transition: 140ms ease;
-        --focus-ring: rgba(123, 167, 255, 0.3);
-        --tx-shadow: none;
-    }
 }
 
 .headerRow {
@@ -89,7 +63,7 @@
     gap: 6px;
     height: 32px;
     padding: 0 12px;
-    border: 1px solid var(--tx-border);
+    border: 1px solid var(--tx-border-strong);
     border-radius: 999px;
     background: var(--tx-surface);
     white-space: nowrap;
@@ -122,7 +96,7 @@
 .select,
 .input,
 .textarea {
-    border: 1px solid var(--tx-border);
+    border: 1px solid var(--tx-border-strong);
     border-radius: var(--tx-radius-sm);
     background: var(--tx-surface-2);
     color: var(--tx-text);
@@ -147,66 +121,24 @@
     font-variant-numeric: tabular-nums;
 }
 
-.button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 0 16px;
-    border: 1px solid var(--tx-border-strong);
-    border-radius: var(--tx-radius-sm);
-    background: var(--tx-surface);
-    color: var(--tx-text);
-    font: inherit;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: transform var(--transition), background-color var(--transition), border-color var(--transition);
-}
-
-.button:hover:not(:disabled) {
-    background: var(--tx-surface-2);
-    border-color: var(--tx-accent-ui);
-    transform: translateY(-1px);
-}
-
-.button:active:not(:disabled) {
-    transform: translateY(0);
-    background: var(--tx-bg);
-}
-
-.buttonPrimary {
-    border-color: var(--tx-accent-solid);
-    background: var(--tx-accent-solid);
-    color: var(--tx-on-accent);
-    font-weight: 700;
-}
-
-.buttonPrimary:hover:not(:disabled) {
-    background: var(--tx-accent-solid-hover);
-    border-color: var(--tx-accent-solid-hover);
-}
-
-.button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
 .icon {
     flex-shrink: 0;
 }
 
-.button:focus-visible,
 .select:focus-visible,
 .input:focus-visible,
 .textarea:focus-visible,
-.tab:focus-visible,
 .segment:focus-visible,
 .chip:focus-visible,
 .notes summary:focus-visible {
     outline: 2px solid var(--tx-accent-ui);
     outline-offset: 2px;
+}
+
+/* Inset, so the ring stays inside the scrolling tab bar and does not add a vertical scrollbar. */
+.tab:focus-visible {
+    outline: 2px solid var(--tx-accent-ui);
+    outline-offset: -2px;
 }
 
 .titleRow {
@@ -287,7 +219,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -1px;
+    bottom: 0;
     height: 2px;
     border-radius: 2px 2px 0 0;
     background: var(--tx-accent-ui);
@@ -408,7 +340,7 @@
     display: flex;
     align-items: center;
     height: var(--tx-input-h);
-    border: 1px solid var(--tx-border);
+    border: 1px solid var(--tx-border-strong);
     border-radius: var(--tx-radius-sm);
     background: var(--tx-surface-2);
     transition: border-color var(--transition), box-shadow var(--transition);
@@ -470,11 +402,12 @@
     margin-top: 8px;
 }
 
+/* The track is recessed (darker than the card) so an empty bar reads as empty; the fill is the only bright element. */
 .progress {
     height: 6px;
     border: 1px solid var(--tx-border);
     border-radius: 999px;
-    background: var(--tx-surface-2);
+    background: var(--tx-bg);
     overflow: hidden;
 }
 
@@ -674,7 +607,7 @@
 .segmented {
     display: inline-flex;
     margin-bottom: 12px;
-    border: 1px solid var(--tx-border);
+    border: 1px solid var(--tx-border-strong);
     border-radius: var(--tx-radius-sm);
     overflow: hidden;
 }

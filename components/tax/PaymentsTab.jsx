@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import styles from "../finance/finance.module.css";
+import { useState } from "react";
+import styles from "./taxControls.module.css";
 import taxStyles from "./tax.module.css";
 import { errorMessage, formatAmount, formatDate, toNumberOrNull } from "./format";
 
@@ -17,33 +17,10 @@ function fyRange(fy) {
     return { min: `${startYear}-04-01`, max: `${startYear + 1}-03-31` };
 }
 
-export default function PaymentsTab({ fy }) {
-    const [data, setData] = useState(null);
-    const [loadError, setLoadError] = useState("");
+export default function PaymentsTab({ fy, payments, onChanged }) {
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
     const [adding, setAdding] = useState(false);
-
-    const load = useCallback(() => window.electronAPI.tax.getOverview(fy), [fy]);
-
-    useEffect(() => {
-        let active = true;
-        load()
-            .then((overview) => active && setData(overview))
-            .catch((err) => active && setLoadError(errorMessage(err, "Could not load payments.")));
-        return () => {
-            active = false;
-        };
-    }, [load]);
-
-    const refresh = async () => setData(await load());
-
-    if (loadError) return <div className={taxStyles.error}>{loadError}</div>;
-    if (!data) return <div className={taxStyles.empty}><p>Loading payments…</p></div>;
-
-    const payments = data.payments || [];
-    const instalments = data.schedule?.instalments || [];
-    const totalPaid = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
     const handleDelete = async (payment) => {
         if (!confirm(`Delete the payment of ${formatAmount(payment.amount)} on ${formatDate(payment.paid_on)}? This cannot be undone.`)) return;
@@ -52,7 +29,7 @@ export default function PaymentsTab({ fy }) {
         try {
             await window.electronAPI.tax.payments.remove(payment.id);
             setMessage("Payment deleted.");
-            await refresh();
+            await onChanged();
         } catch (err) {
             setError(errorMessage(err, "Could not delete the payment."));
         }
@@ -63,49 +40,8 @@ export default function PaymentsTab({ fy }) {
             {error && <div className={taxStyles.error}>{error}</div>}
             {message && <div className={`${taxStyles.banner} ${taxStyles.info}`} role="status">{message}</div>}
 
-            <div className={styles.summaryGrid}>
-                <div className={styles.summaryCard}>
-                    <div className={styles.summaryLabel}>Total paid in FY {fy}</div>
-                    <div className={styles.summaryValue}>{formatAmount(totalPaid)}</div>
-                </div>
-            </div>
-
-            <div className={`${taxStyles.subsection}`}>
-                <h3 className={taxStyles.subsectionTitle}>Instalments</h3>
-                <p className={taxStyles.assumptions}>
-                    A payment counts towards every instalment due on or after its payment date.
-                </p>
-                {instalments.length === 0 ? (
-                    <div className={taxStyles.empty}><p>No instalment schedule is available for this year.</p></div>
-                ) : (
-                    <div className={styles.tableWrapper}>
-                        <table className={styles.table}>
-                            <thead>
-                                <tr>
-                                    <th>Due date</th>
-                                    <th>Cumulative %</th>
-                                    <th className={taxStyles.numeric}>Required by then</th>
-                                    <th className={taxStyles.numeric}>Paid by then</th>
-                                    <th className={taxStyles.numeric}>Shortfall</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {instalments.map((inst) => (
-                                    <tr key={inst.dueDate}>
-                                        <td>{formatDate(inst.dueDate)}</td>
-                                        <td>{inst.cumulativePct}%</td>
-                                        <td className={taxStyles.numeric}>{formatAmount(inst.required)}</td>
-                                        <td className={taxStyles.numeric}>{formatAmount(inst.paid)}</td>
-                                        <td className={taxStyles.numeric}>{formatAmount(inst.shortfall)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            <div className={styles.actions} style={{ margin: "16px 0 12px" }}>
+            <div className={styles.sectionHeader}>
+                <h3 className={taxStyles.subsectionTitle}>Payment history</h3>
                 <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setAdding((v) => !v)}>
                     {adding ? "Close" : "Record payment"}
                 </button>
@@ -118,7 +54,7 @@ export default function PaymentsTab({ fy }) {
                     onSaved={async () => {
                         setAdding(false);
                         setMessage("Payment recorded.");
-                        await refresh();
+                        await onChanged();
                     }}
                 />
             )}
@@ -128,7 +64,7 @@ export default function PaymentsTab({ fy }) {
                     <thead>
                         <tr>
                             <th>Paid on</th>
-                            <th className={taxStyles.numeric}>Amount</th>
+                            <th className={styles.num}>Amount</th>
                             <th>Type</th>
                             <th>Reference</th>
                             <th>Actions</th>
@@ -141,7 +77,7 @@ export default function PaymentsTab({ fy }) {
                         {payments.map((p) => (
                             <tr key={p.id}>
                                 <td>{formatDate(p.paid_on)}</td>
-                                <td className={taxStyles.numeric}>{formatAmount(p.amount)}</td>
+                                <td className={styles.num}>{formatAmount(p.amount)}</td>
                                 <td>{KIND_LABEL[p.kind] || p.kind || "—"}</td>
                                 <td>{p.reference || "—"}</td>
                                 <td>

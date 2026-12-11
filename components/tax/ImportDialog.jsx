@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import styles from "../finance/finance.module.css";
+import styles from "./taxControls.module.css";
 import taxStyles from "./tax.module.css";
-import btnStyles from "./capitalGainsButtons.module.css";
 import { errorMessage, formatAmount, formatDate } from "./format";
 
 const CATEGORY_SHORT = {
@@ -123,7 +122,7 @@ export default function ImportDialog({ kind, fy, onClose, onImported }) {
                         </div>
                         {source === "template" && (
                             <div>
-                                <button type="button" className={btnStyles.secondary} onClick={saveTemplate} disabled={busy}>
+                                <button type="button" className={styles.btn} onClick={saveTemplate} disabled={busy}>
                                     Download template
                                 </button>
                                 <div className={taxStyles.assumptions}>
@@ -162,7 +161,7 @@ export default function ImportDialog({ kind, fy, onClose, onImported }) {
                                         <th>{isCams ? "Sale date" : "Row"}</th>
                                         <th>{isCams ? "Scheme" : "Label"}</th>
                                         <th>{isCams ? "Category" : "Type"}</th>
-                                        <th className={styles.numeric}>{isCams ? "Gain" : "Amount"}</th>
+                                        <th className={styles.num}>{isCams ? "Gain" : "Amount"}</th>
                                         <th>Status</th>
                                     </tr>
                                 </thead>
@@ -184,7 +183,7 @@ export default function ImportDialog({ kind, fy, onClose, onImported }) {
                                             <td>{isCams ? formatDate(row.sale_date) : `Line ${row.line ?? i + 1}`}</td>
                                             <td>{isCams ? (row.description || row.scheme || "—") : row.label}</td>
                                             <td>{isCams ? (CATEGORY_SHORT[row.category] || row.category) : row.type}</td>
-                                            <td className={styles.numeric}>
+                                            <td className={styles.num}>
                                                 {formatAmount(Number(isCams ? row.gain : row.amount))}
                                             </td>
                                             <td>
@@ -208,7 +207,7 @@ export default function ImportDialog({ kind, fy, onClose, onImported }) {
                 )}
 
                 <div className={styles.actions}>
-                    <button type="button" className={btnStyles.secondary} onClick={onClose} disabled={busy}>
+                    <button type="button" className={styles.btn} onClick={onClose} disabled={busy}>
                         Cancel
                     </button>
                     <button

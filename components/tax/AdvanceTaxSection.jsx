@@ -5,7 +5,6 @@ import taxStyles from "./tax.module.css";
 import OverviewTab from "./OverviewTab";
 import TaxPage from "./TaxPage";
 import IncomeTab from "./IncomeTab";
-import PaymentsTab from "./PaymentsTab";
 import ReferenceTab from "./ReferenceTab";
 import rules2024 from "@/lib/tax/rules/fy2024-25.json";
 import rules2025 from "@/lib/tax/rules/fy2025-26.json";
@@ -114,10 +113,7 @@ export default function AdvanceTaxSection({ onOpenInvestments }) {
             )}
             {activeTab === "tax-liability" && <TaxPage key={fy} fy={fy} unverified={unverified} />}
             {activeTab === "advance-tax-schedule" && (
-                <>
-                    <OverviewTab key={`schedule-${fy}`} fy={fy} view="schedule" />
-                    <PaymentsTab key={fy} fy={fy} />
-                </>
+                <OverviewTab key={`schedule-${fy}`} fy={fy} view="schedule" />
             )}
             {activeTab === "reference" && <ReferenceTab rules={RULES_BY_FY[fy] ?? null} />}
             </div>

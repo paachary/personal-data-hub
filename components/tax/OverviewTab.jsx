@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
     Bar,
     BarChart,
@@ -11,8 +11,9 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
-import styles from "../finance/finance.module.css";
+import styles from "./taxControls.module.css";
 import taxStyles from "./tax.module.css";
+import PaymentsTab from "./PaymentsTab";
 import { errorMessage } from "./format";
 
 const inr = new Intl.NumberFormat("en-IN", {
@@ -56,20 +57,24 @@ export default function OverviewTab({ fy, view = "liability" }) {
     const [exportMessage, setExportMessage] = useState("");
     const [exporting, setExporting] = useState(false);
 
+    const load = useCallback(
+        () =>
+            window.electronAPI.tax
+                .getOverview(fy)
+                .then((data) => setState({ status: "ready", data, error: null }))
+                .catch((err) =>
+                    setState((prev) =>
+                        prev.data
+                            ? prev
+                            : { status: "error", data: null, error: err?.message || "Failed to load tax overview." },
+                    ),
+                ),
+        [fy],
+    );
+
     useEffect(() => {
-        let active = true;
-        window.electronAPI.tax
-            .getOverview(fy)
-            .then((data) => {
-                if (active) setState({ status: "ready", data, error: null });
-            })
-            .catch((err) => {
-                if (active) setState({ status: "error", data: null, error: err?.message || "Failed to load tax overview." });
-            });
-        return () => {
-            active = false;
-        };
-    }, [fy]);
+        load();
+    }, [load]);
 
     if (state.status === "loading") {
         return <div className={taxStyles.empty}><p>Loading tax overview…</p></div>;
@@ -81,7 +86,7 @@ export default function OverviewTab({ fy, view = "liability" }) {
 
     const data = state.data;
 
-    if (isEmptyOverview(data)) {
+    if (view === "liability" && isEmptyOverview(data)) {
         return (
             <div className={taxStyles.empty}>
                 <p>No tax data for FY {fy} yet.</p>
@@ -95,6 +100,7 @@ export default function OverviewTab({ fy, view = "liability" }) {
     const regimeKeys = Object.keys(tax.regimes);
     const chosen = tax.regimes[recommendedRegime];
     const instalments = schedule.instalments;
+    const excessPaid = Math.max(0, (schedule.totals.paid || 0) - (schedule.advanceTaxPayable || 0));
     const chartData = instalments.map((i) => ({
         name: formatDate(i.dueDate),
         Required: i.required,
@@ -157,7 +163,7 @@ export default function OverviewTab({ fy, view = "liability" }) {
                             <tr>
                                 <th>Item</th>
                                 {regimeKeys.map((key) => (
-                                    <th key={key} className={taxStyles.numeric}>
+                                    <th key={key} className={styles.num}>
                                         {key === "old" ? "Old regime" : "New regime"}
                                     </th>
                                 ))}
@@ -189,11 +195,11 @@ export default function OverviewTab({ fy, view = "liability" }) {
                             <thead>
                                 <tr>
                                     <th>Slab</th>
-                                    <th className={taxStyles.numeric}>From</th>
-                                    <th className={taxStyles.numeric}>Up to</th>
-                                    <th className={taxStyles.numeric}>Rate</th>
-                                    <th className={taxStyles.numeric}>Taxable in slab</th>
-                                    <th className={taxStyles.numeric}>Tax</th>
+                                    <th className={styles.num}>From</th>
+                                    <th className={styles.num}>Up to</th>
+                                    <th className={styles.num}>Rate</th>
+                                    <th className={styles.num}>Taxable in slab</th>
+                                    <th className={styles.num}>Tax</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -236,43 +242,65 @@ export default function OverviewTab({ fy, view = "liability" }) {
                     {schedule.reason}
                 </div>
             )}
-                    <div className={taxStyles.subsection}>
-                        <h3 className={taxStyles.subsectionTitle}>Advance tax instalments</h3>
-                        <div className={styles.tableWrapper}>
-                            <table className={styles.table}>
-                                <thead>
-                                    <tr>
-                                        <th>Due date</th>
-                                        <th className={taxStyles.numeric}>Cumulative %</th>
-                                        <th className={taxStyles.numeric}>Required</th>
-                                        <th className={taxStyles.numeric}>Paid</th>
-                                        <th className={taxStyles.numeric}>Shortfall</th>
-                                        <th className={taxStyles.numeric}>234C interest</th>
+
+            <div className={styles.summaryGrid}>
+                <div className={styles.summaryCard}>
+                    <div className={styles.summaryLabel}>Total paid</div>
+                    <div className={styles.summaryValue}>{formatAmount(schedule.totals.paid)}</div>
+                </div>
+            </div>
+            {excessPaid > 0 && (
+                <div className={`${taxStyles.banner} ${taxStyles.warning}`} role="status">
+                    You have paid {formatAmount(excessPaid)} more than the advance tax payable of{" "}
+                    {formatAmount(schedule.advanceTaxPayable)}.
+                </div>
+            )}
+
+            <div className={taxStyles.subsection}>
+                <h3 className={taxStyles.subsectionTitle}>Advance tax instalments</h3>
+                {instalments.length === 0 ? (
+                    <div className={taxStyles.empty}><p>No instalment schedule is available for this year.</p></div>
+                ) : (
+                    <div className={styles.tableWrapper}>
+                        <table className={styles.table}>
+                            <thead>
+                                <tr>
+                                    <th>Due date</th>
+                                    <th className={styles.num}>Cumulative %</th>
+                                    <th className={styles.num}>Required by then</th>
+                                    <th className={styles.num}>Paid by then</th>
+                                    <th className={styles.num}>Shortfall</th>
+                                    <th className={styles.num}>234C interest</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {instalments.map((i) => (
+                                    <tr key={i.dueDate}>
+                                        <td>{formatDate(i.dueDate)}</td>
+                                        <td className={styles.num}>{i.cumulativePct}%</td>
+                                        <td className={styles.num}>{formatAmount(i.required)}</td>
+                                        <td className={styles.num}>{formatAmount(i.paid)}</td>
+                                        <td className={styles.num}>{formatAmount(i.shortfall)}</td>
+                                        <td className={styles.num}>{formatAmount(i.interest234C?.amount)}</td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {instalments.map((i) => (
-                                        <tr key={i.dueDate}>
-                                            <td>{formatDate(i.dueDate)}</td>
-                                            <td className={taxStyles.numeric}>{i.cumulativePct}%</td>
-                                            <td className={taxStyles.numeric}>{formatAmount(i.required)}</td>
-                                            <td className={taxStyles.numeric}>{formatAmount(i.paid)}</td>
-                                            <td className={taxStyles.numeric}>{formatAmount(i.shortfall)}</td>
-                                            <td className={taxStyles.numeric}>{formatAmount(i.interest234C?.amount)}</td>
-                                        </tr>
-                                    ))}
-                                    <tr className={taxStyles.totalRow}>
-                                        <td>Total</td>
-                                        <td />
-                                        <td className={taxStyles.numeric}>{formatAmount(schedule.totals.required)}</td>
-                                        <td className={taxStyles.numeric}>{formatAmount(schedule.totals.paid)}</td>
-                                        <td className={taxStyles.numeric}>{formatAmount(schedule.totals.shortfallAtYearEnd)}</td>
-                                        <td className={taxStyles.numeric}>{formatAmount(schedule.totals.interest234C)}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                                ))}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td>Total paid</td>
+                                    <td />
+                                    <td />
+                                    <td className={styles.num}>{formatAmount(schedule.totals.paid)}</td>
+                                    <td />
+                                    <td className={styles.num}>{formatAmount(schedule.totals.interest234C)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
+                )}
+            </div>
+
+            <PaymentsTab fy={fy} payments={data.payments} onChanged={load} />
 
                     <div className={taxStyles.subsection}>
                         <h3 className={taxStyles.subsectionTitle}>Interest u/s 234B (estimate)</h3>

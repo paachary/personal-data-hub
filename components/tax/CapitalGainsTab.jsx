@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import styles from "../finance/finance.module.css";
+import styles from "./taxControls.module.css";
 import taxStyles from "./tax.module.css";
-import btnStyles from "./capitalGainsButtons.module.css";
 import { errorMessage, formatAmount, formatDate, toNumberOrNull } from "./format";
 import ImportDialog from "./ImportDialog";
 
@@ -131,7 +130,7 @@ export default function CapitalGainsTab({ fy, exemption }) {
                 <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setEditing("new")}>
                     Add gain
                 </button>
-                <button type="button" className={btnStyles.secondary} onClick={() => setImporting(true)}>
+                <button type="button" className={styles.btn} onClick={() => setImporting(true)}>
                     Import
                 </button>
             </div>
@@ -170,9 +169,9 @@ export default function CapitalGainsTab({ fy, exemption }) {
                             <th>Description</th>
                             <th>Purchased</th>
                             <th>Sold</th>
-                            <th className={taxStyles.numeric}>Sale value</th>
-                            <th className={taxStyles.numeric}>Cost</th>
-                            <th className={taxStyles.numeric}>Gain</th>
+                            <th className={styles.num}>Sale value</th>
+                            <th className={styles.num}>Cost</th>
+                            <th className={styles.num}>Gain</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -187,9 +186,9 @@ export default function CapitalGainsTab({ fy, exemption }) {
                                 <td>{row.description || "—"}</td>
                                 <td>{formatDate(row.purchase_date)}</td>
                                 <td>{formatDate(row.sale_date)}</td>
-                                <td className={taxStyles.numeric}>{formatAmount(row.sale_value)}</td>
-                                <td className={taxStyles.numeric}>{formatAmount(row.cost)}</td>
-                                <td className={taxStyles.numeric}>{formatAmount(row.gain)}</td>
+                                <td className={styles.num}>{formatAmount(row.sale_value)}</td>
+                                <td className={styles.num}>{formatAmount(row.cost)}</td>
+                                <td className={styles.num}>{formatAmount(row.gain)}</td>
                                 <td>
                                     {row.needs_review ? (
                                         <span className={`${taxStyles.banner} ${taxStyles.warning}`}>Needs review</span>
@@ -198,7 +197,7 @@ export default function CapitalGainsTab({ fy, exemption }) {
                                     )}
                                 </td>
                                 <td>
-                                    <button type="button" className={`${btnStyles.secondary} ${btnStyles.secondarySm}`}
+                                    <button type="button" className={`${styles.btn} ${styles.btnSm}`}
                                         onClick={() => setEditing(row.id)}>Edit</button>{" "}
                                     <button type="button" className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`}
                                         onClick={() => handleDelete(row)}>Delete</button>
@@ -333,7 +332,7 @@ function CapitalGainForm({ fy, existing, onCancel, onSaved }) {
                 <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={saving}>
                     {saving ? "Saving…" : existing ? "Update" : "Add"}
                 </button>
-                <button type="button" className={btnStyles.secondary} onClick={onCancel}>
+                <button type="button" className={styles.btn} onClick={onCancel}>
                     Cancel
                 </button>
             </div>
