@@ -191,6 +191,12 @@ function registerTaxHandlers() {
         return { success: true, changes: service.capitalGains.remove(getFinanceDb(), userId, id) };
     });
 
+    ipcMain.handle("tax:capitalGains:removeImported", (event, fy) => {
+        const userId = requireRegularUser();
+        checkFy(fy);
+        return { success: true, changes: service.capitalGains.removeImported(getFinanceDb(), userId, fy) };
+    });
+
     ipcMain.handle("tax:investments:setInterest", (event, payload) => {
         const userId = requireRegularUser();
         const { investmentId, rate = null, compounding = null } = checkObject(payload);

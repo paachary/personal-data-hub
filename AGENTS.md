@@ -41,7 +41,7 @@ Guidance for AI coding agents working in this repository. Verified against the c
 | Item | Value (source) |
 |---|---|
 | Name | `personal-data-hub` (`package.json`) |
-| Version | `1.2.0` (`package.json`). README badge also says `1.2.0`. Match. |
+| Version | `2.0.1` (`package.json`). README badge and `package-lock.json` also say `2.0.1`. Match. |
 | Purpose | Personal, single-machine desktop app: password vault, secure notes, to-dos/reminders, bank accounts, statement import and analytics, investments, reports, Word/Excel export. |
 | Offline-first | All data stays on the local machine, under Electron's `userData` directory. No server. |
 | Target users | Individuals managing their own data. Multiple local accounts are supported, with a single `sysadmin` account for user administration (README). |

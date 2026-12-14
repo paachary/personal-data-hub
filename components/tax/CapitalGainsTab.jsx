@@ -100,6 +100,21 @@ export default function CapitalGainsTab({ fy, exemption }) {
         }
     };
 
+    const handleDeleteImported = async () => {
+        const imported = rows.filter((r) => r.source === "cams").length;
+        if (imported === 0) return setMessage(`No imported capital gains for FY ${fy}.`);
+        if (!confirm(`Delete all ${imported} imported capital gain ${imported === 1 ? "entry" : "entries"} for FY ${fy}? Manually added entries are kept. This cannot be undone.`)) return;
+        setError("");
+        setMessage("");
+        try {
+            const result = await window.electronAPI.tax.capitalGains.removeImported(fy);
+            setMessage(`Deleted ${result.changes} imported capital gain ${result.changes === 1 ? "entry" : "entries"}.`);
+            await refresh();
+        } catch (err) {
+            setError(errorMessage(err, "Could not delete the imported entries."));
+        }
+    };
+
     return (
         <div>
             {error && <div className={taxStyles.error}>{error}</div>}
@@ -132,6 +147,9 @@ export default function CapitalGainsTab({ fy, exemption }) {
                 </button>
                 <button type="button" className={styles.btn} onClick={() => setImporting(true)}>
                     Import
+                </button>
+                <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={handleDeleteImported}>
+                    Delete imported
                 </button>
             </div>
 

@@ -50,8 +50,9 @@ export default function InvestmentModal({
         instrumentTypes.find((it) => String(it.id) === String(form.instrument_type_id))?.code;
     const isFd = selectedCode === "FD";
     const showInterest = INTEREST_BEARING_CODES.includes(selectedCode);
-    // Matured FDs from the current FY can be recorded on add only.
-    const allowPastMaturity = isFd && !existing;
+    // Matured FDs can be recorded on add. Closed (already matured) investments can be edited without changing their past maturity date.
+    const isClosedExisting = Boolean(existing?.maturity_date) && existing.maturity_date < today;
+    const allowPastMaturity = existing ? isClosedExisting : isFd;
 
     const handleSubmit = async (e) => {
         e.preventDefault();
