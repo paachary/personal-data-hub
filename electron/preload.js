@@ -139,6 +139,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
             add: (data) => ipcRenderer.invoke("tax:capitalGains:add", data),
             update: (data) => ipcRenderer.invoke("tax:capitalGains:update", data),
             remove: (id) => ipcRenderer.invoke("tax:capitalGains:remove", id),
+            removeImported: (fy) => ipcRenderer.invoke("tax:capitalGains:removeImported", fy),
         },
         investments: {
             setInterest: (data) => ipcRenderer.invoke("tax:investments:setInterest", data),

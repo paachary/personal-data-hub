@@ -32,7 +32,7 @@ The **Other income** tab records income that is not salary, house property, busi
 | **Savings & other interest** | Interest on savings accounts, other deposits that are not FDs, and any other interest. | Yes |
 | **Dividends** | Dividends received for the FY. | Yes |
 | **Other income** | Any other income you want to note. | No, for reference only |
-| **Capital gains** | Gains from shares and mutual funds. Import them from a CAMS or KFintech statement. | Yes, at special rates |
+| **Capital gains** | Gains from shares and mutual funds. Import them from a CAMS or KFintech statement. **Delete imported** removes all imported entries for the FY and keeps the ones you added by hand. | Yes, at special rates |
 
 Salary, house property and business income are not entered on this tab. Enter them in **Tax Liability**.
 
